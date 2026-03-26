@@ -40,6 +40,7 @@ class DebugConsoleOverlay extends StatelessWidget {
                   margin: EdgeInsets.zero,
                   child: DebugLogList(
                     logs: controller.filteredLogs,
+                    theme: theme,
                     emptyText: '当前筛选条件下没有日志',
                   ),
                 );

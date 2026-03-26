@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_debug_console/in_app_debug_console.dart';
@@ -94,7 +96,7 @@ void main() {
   });
 
   test('controller show hide and toggle update visibility state', () {
-    final controller = DebugConsoleController();
+    final controller = DebugConsoleController(listenToGlobalLog: false);
 
     expect(controller.isVisible, isFalse);
 
@@ -109,7 +111,7 @@ void main() {
   });
 
   test('controller log add clear and filter keep stats in sync', () {
-    final controller = DebugConsoleController();
+    final controller = DebugConsoleController(listenToGlobalLog: false);
 
     controller.log('info log');
     controller.addLog(
@@ -144,6 +146,7 @@ void main() {
 
   test('controller can reset attention state when opening console', () {
     final controller = DebugConsoleController(
+      listenToGlobalLog: false,
       initialLogs: [
         DebugLogEntry(
           message: 'warning',
@@ -210,7 +213,7 @@ void main() {
   });
 
   test('controller groups actions and supports register unregister update', () {
-    final controller = DebugConsoleController();
+    final controller = DebugConsoleController(listenToGlobalLog: false);
     final actionA = DebugAction(
       id: 'a',
       label: 'Action A',
@@ -242,7 +245,7 @@ void main() {
   test(
     'controller executeAction handles success disabled missing and errors',
     () async {
-      final controller = DebugConsoleController();
+      final controller = DebugConsoleController(listenToGlobalLog: false);
 
       controller.registerActions([
         DebugAction(
@@ -287,6 +290,7 @@ void main() {
     tester,
   ) async {
     final controller = DebugConsoleController(
+      listenToGlobalLog: false,
       initialLogs: [
         DebugLogEntry(
           message: 'warning',
@@ -435,7 +439,7 @@ void main() {
   testWidgets('overlay visibility close interaction and empty state work', (
     tester,
   ) async {
-    final controller = DebugConsoleController();
+    final controller = DebugConsoleController(listenToGlobalLog: false);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -460,6 +464,7 @@ void main() {
     tester,
   ) async {
     final controller = DebugConsoleController(
+      listenToGlobalLog: false,
       initialLogs: [
         DebugLogEntry(
           message: 'info',
@@ -505,7 +510,7 @@ void main() {
   testWidgets(
     'in app debug console button defaults to right center and drags within bounds',
     (tester) async {
-      final controller = DebugConsoleController();
+      final controller = DebugConsoleController(listenToGlobalLog: false);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -554,4 +559,91 @@ void main() {
       expect(boundedBottomRight.dy, lessThanOrEqualTo(584));
     },
   );
+
+  test('global log feeds controller automatically', () async {
+    final controller = DebugConsoleController();
+
+    DebugConsoleLog.info('global info', tag: 'global');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(controller.logs, hasLength(1));
+    expect(controller.logs.single.message, 'global info');
+    expect(controller.logs.single.level, DebugLogLevel.info);
+    expect(controller.logs.single.tag, 'global');
+    expect(controller.logs.single.timestamp, isA<DateTime>());
+
+    controller.dispose();
+  });
+
+  test('global log filters both print and in-app console by level', () async {
+    final printed = <String>[];
+    final controller = DebugConsoleController();
+    const expectedTimestamp = '10:20:30';
+
+    await runZoned(
+      () async {
+        DebugConsoleLog.setMinimumPrintLevel(DebugLogLevel.warning);
+        DebugConsoleLog.info('skip info');
+        DebugConsoleLog.add(
+          DebugLogEntry(
+            message: 'show warning',
+            level: DebugLogLevel.warning,
+            timestamp: DateTime(2024, 1, 1, 10, 20, 30),
+            tag: 'zone',
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+      },
+      zoneSpecification: ZoneSpecification(
+        print: (self, parent, zone, message) {
+          printed.add(message);
+        },
+      ),
+    );
+
+    expect(printed, hasLength(1));
+    expect(
+      printed.single,
+      '\x1B[33m[$expectedTimestamp] ! [zone] show warning\x1B[0m',
+    );
+    expect(controller.logs, hasLength(1));
+    expect(controller.logs.single.message, 'show warning');
+
+    DebugConsoleLog.setMinimumPrintLevel(DebugLogLevel.info);
+    controller.dispose();
+  });
+
+  testWidgets('log list applies level colors', (tester) async {
+    const theme = DebugConsoleTheme(
+      infoColor: Colors.blue,
+      warningColor: Colors.orange,
+      errorColor: Colors.red,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DebugLogList(
+            theme: theme,
+            logs: [
+              DebugLogEntry(
+                message: 'error text',
+                level: DebugLogLevel.error,
+                timestamp: DateTime(2024, 1, 1),
+                tag: 'ui',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final titleText = tester.widget<Text>(find.text('error text'));
+    final subtitleText = tester.widget<Text>(find.textContaining('Error · ui'));
+    final icon = tester.widget<Icon>(find.byIcon(Icons.circle));
+
+    expect(titleText.style?.color, Colors.red);
+    expect(subtitleText.style?.color, Colors.red.withValues(alpha: 0.8));
+    expect(icon.color, Colors.red);
+  });
 }

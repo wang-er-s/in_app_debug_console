@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
@@ -8,12 +9,14 @@ import '../models/debug_action_group.dart';
 import '../models/debug_console_stats.dart';
 import '../models/debug_log_entry.dart';
 import '../models/debug_log_level.dart';
+import '../utils/debug_console_log.dart';
 
 class DebugConsoleController extends ChangeNotifier {
   DebugConsoleController({
     Iterable<DebugLogEntry> initialLogs = const <DebugLogEntry>[],
     Set<DebugLogLevel>? initialFilters,
     Iterable<DebugAction> initialActions = const <DebugAction>[],
+    bool listenToGlobalLog = true,
   }) : _logs = List<DebugLogEntry>.unmodifiable(initialLogs),
        _activeFilters = Set<DebugLogLevel>.unmodifiable(
          initialFilters ?? DebugLogLevel.values.toSet(),
@@ -22,6 +25,9 @@ class DebugConsoleController extends ChangeNotifier {
          for (final action in initialActions) action.id: action,
        } {
     _stats = DebugConsoleStats.fromLogs(_logs);
+    if (listenToGlobalLog) {
+      _logSubscription = DebugConsoleLog.stream.listen(addLog);
+    }
   }
 
   bool _isVisible = false;
@@ -29,6 +35,7 @@ class DebugConsoleController extends ChangeNotifier {
   Set<DebugLogLevel> _activeFilters;
   late DebugConsoleStats _stats;
   final Map<String, DebugAction> _actionsById;
+  StreamSubscription<DebugLogEntry>? _logSubscription;
 
   bool get isVisible => _isVisible;
 
@@ -209,5 +216,11 @@ class DebugConsoleController extends ChangeNotifier {
         stackTrace: stackTrace,
       );
     }
+  }
+
+  @override
+  void dispose() {
+    _logSubscription?.cancel();
+    super.dispose();
   }
 }

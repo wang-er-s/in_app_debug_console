@@ -7,6 +7,7 @@ export 'src/models/debug_console_theme.dart';
 export 'src/models/debug_log_entry.dart';
 export 'src/models/debug_log_level.dart';
 export 'src/utils/log_level_color_resolver.dart';
+export 'src/utils/debug_console_log.dart';
 export 'src/widgets/debug_action_panel.dart';
 export 'src/widgets/debug_console_overlay.dart';
 export 'src/widgets/debug_console_toggle_button.dart';

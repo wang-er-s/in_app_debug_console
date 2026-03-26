@@ -33,5 +33,7 @@ void main() {
     expect(find.textContaining('已切换筛选：Error'), findsOneWidget);
     expect(find.textContaining('过滤：Error'), findsOneWidget);
     expect(find.text('启用发布模式动作'), findsOneWidget);
+    expect(find.text('终端打印等级：'), findsOneWidget);
+    expect(find.text('Info'), findsAtLeastNWidgets(1));
   });
 }

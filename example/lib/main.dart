@@ -34,6 +34,7 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
   String _lastActionResult = '尚未执行动作';
   bool _enabled = true;
   bool _releaseModeActionEnabled = false;
+  DebugLogLevel _printLevel = DebugLogLevel.info;
 
   late final List<DebugLogEntry> _seedLogs = <DebugLogEntry>[
     DebugLogEntry(
@@ -62,9 +63,8 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
       label: '写入 Warning 日志',
       group: '调试快捷操作',
       onExecute: () async {
-        _controller.log(
+        DebugConsoleLog.warning(
           '通过 executeAction 写入的 warning 日志',
-          level: DebugLogLevel.warning,
           tag: 'action',
         );
       },
@@ -91,11 +91,7 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
       label: '这是一个超长动作标签，用于验证动作面板在长标签场景下的可读性和滚动行为',
       group: '状态预览',
       onExecute: () async {
-        _controller.log(
-          '执行了长标签动作',
-          level: DebugLogLevel.info,
-          tag: 'long-label',
-        );
+        DebugConsoleLog.info('执行了长标签动作', tag: 'long-label');
       },
     ),
     DebugAction(
@@ -104,9 +100,8 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
       group: '结果反馈',
       onExecute: () async {
         final stats = _controller.stats;
-        _controller.log(
+        DebugConsoleLog.info(
           '当前统计摘要：info=${stats.infoCount} warning=${stats.warningCount} error=${stats.errorCount}',
-          level: DebugLogLevel.info,
           tag: 'summary',
         );
       },
@@ -116,11 +111,7 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
       label: '仅发布模式启用的动作',
       group: '结果反馈',
       onExecute: () async {
-        _controller.log(
-          '发布模式动作已执行',
-          level: DebugLogLevel.info,
-          tag: 'release-only',
-        );
+        DebugConsoleLog.info('发布模式动作已执行', tag: 'release-only');
       },
       isEnabled: () => _releaseModeActionEnabled,
     ),
@@ -135,7 +126,7 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
   void _seedDemoData() {
     _controller.clearLogs();
     for (final log in _seedLogs) {
-      _controller.addLog(log);
+      DebugConsoleLog.add(log);
     }
     _controller.registerActions(_seedActions);
     setState(() {
@@ -145,21 +136,21 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
   }
 
   void _appendLog(DebugLogLevel level) {
-    _controller.log(
-      '手动写入的 ${level.label} 日志 #${_controller.logs.length + 1}',
-      level: level,
-      tag: 'manual',
-    );
+    final message = '手动写入的 ${level.label} 日志 #${_controller.logs.length + 1}';
+    switch (level) {
+      case DebugLogLevel.info:
+        DebugConsoleLog.info(message, tag: 'manual');
+      case DebugLogLevel.warning:
+        DebugConsoleLog.warning(message, tag: 'manual');
+      case DebugLogLevel.error:
+        DebugConsoleLog.error(message, tag: 'manual');
+    }
   }
 
   void _appendBatchLogs() {
-    _controller.log('批量写入 info 日志', level: DebugLogLevel.info, tag: 'batch');
-    _controller.log(
-      '批量写入 warning 日志',
-      level: DebugLogLevel.warning,
-      tag: 'batch',
-    );
-    _controller.log('批量写入 error 日志', level: DebugLogLevel.error, tag: 'batch');
+    DebugConsoleLog.info('批量写入 info 日志', tag: 'batch');
+    DebugConsoleLog.warning('批量写入 warning 日志', tag: 'batch');
+    DebugConsoleLog.error('批量写入 error 日志', tag: 'batch');
   }
 
   void _setSingleFilter(DebugLogLevel level) {
@@ -190,9 +181,8 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
         label: '动态写入 Error 日志',
         group: '动态动作',
         onExecute: () async {
-          _controller.log(
+          DebugConsoleLog.error(
             '通过 registerAction 动态加入的 error 日志',
-            level: DebugLogLevel.error,
             tag: 'dynamic-action',
           );
         },
@@ -248,9 +238,22 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
     });
   }
 
+  void _setPrintLevel(DebugLogLevel? level) {
+    if (level == null) {
+      return;
+    }
+
+    DebugConsoleLog.setMinimumPrintLevel(level);
+    setState(() {
+      _printLevel = level;
+      _lastActionResult = '已设置控制台打印等级：${level.label}';
+    });
+  }
+
   @override
   void initState() {
     super.initState();
+    DebugConsoleLog.setMinimumPrintLevel(_printLevel);
     _seedDemoData();
   }
 
@@ -277,128 +280,162 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
       enabled: _enabled,
       child: Scaffold(
         appBar: AppBar(title: const Text('Debug Console Example')),
-        body: Padding(
+        body: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '任务 11：example 发布前演示示例',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  FilledButton(
-                    onPressed: () => _appendLog(DebugLogLevel.info),
-                    child: const Text('写入 Info'),
-                  ),
-                  FilledButton.tonal(
-                    onPressed: () => _appendLog(DebugLogLevel.warning),
-                    child: const Text('写入 Warning'),
-                  ),
-                  FilledButton.tonal(
-                    onPressed: () => _appendLog(DebugLogLevel.error),
-                    child: const Text('写入 Error'),
-                  ),
-                  OutlinedButton(
-                    onPressed: _appendBatchLogs,
-                    child: const Text('批量写入日志'),
-                  ),
-                  TextButton(
-                    onPressed: _seedDemoData,
-                    child: const Text('恢复完整演示数据'),
-                  ),
-                  OutlinedButton(
-                    onPressed: _toggleEnabled,
-                    child: Text(_enabled ? '禁用调试 UI' : '启用调试 UI'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilterChip(
-                    label: const Text('仅看 Info'),
-                    selected:
-                        _controller.activeFilters.length == 1 &&
-                        _controller.activeFilters.contains(DebugLogLevel.info),
-                    onSelected: (_) => _setSingleFilter(DebugLogLevel.info),
-                  ),
-                  FilterChip(
-                    label: const Text('仅看 Warning'),
-                    selected:
-                        _controller.activeFilters.length == 1 &&
-                        _controller.activeFilters.contains(
-                          DebugLogLevel.warning,
-                        ),
-                    onSelected: (_) => _setSingleFilter(DebugLogLevel.warning),
-                  ),
-                  FilterChip(
-                    label: const Text('仅看 Error'),
-                    selected:
-                        _controller.activeFilters.length == 1 &&
-                        _controller.activeFilters.contains(DebugLogLevel.error),
-                    onSelected: (_) => _setSingleFilter(DebugLogLevel.error),
-                  ),
-                  ActionChip(
-                    label: const Text('恢复全部筛选'),
-                    onPressed: _clearFilters,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton.tonal(
-                    onPressed: _registerSampleActions,
-                    child: const Text('重新注册示例动作'),
-                  ),
-                  FilledButton.tonal(
-                    onPressed: _registerSingleAction,
-                    child: const Text('动态注册 Error 动作'),
-                  ),
-                  FilledButton.tonal(
-                    onPressed: _registerDisabledAction,
-                    child: const Text('注册禁用态动作'),
-                  ),
-                  OutlinedButton(
-                    onPressed: _unregisterClearAction,
-                    child: const Text('移除清空动作'),
-                  ),
-                  TextButton(
-                    onPressed: () => _runAction('toggle-visibility-preview'),
-                    child: const Text('通过动作切换浮层'),
-                  ),
-                  OutlinedButton(
-                    onPressed: _toggleReleaseModeAction,
-                    child: Text(
-                      _releaseModeActionEnabled ? '禁用发布模式动作' : '启用发布模式动作',
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight:
+                  MediaQuery.sizeOf(context).height -
+                  kToolbarHeight -
+                  MediaQuery.paddingOf(context).top -
+                  MediaQuery.paddingOf(context).bottom -
+                  32,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '任务 11：example 发布前演示示例',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    FilledButton(
+                      onPressed: () => _appendLog(DebugLogLevel.info),
+                      child: const Text('写入 Info'),
+                    ),
+                    FilledButton.tonal(
+                      onPressed: () => _appendLog(DebugLogLevel.warning),
+                      child: const Text('写入 Warning'),
+                    ),
+                    FilledButton.tonal(
+                      onPressed: () => _appendLog(DebugLogLevel.error),
+                      child: const Text('写入 Error'),
+                    ),
+                    OutlinedButton(
+                      onPressed: _appendBatchLogs,
+                      child: const Text('批量写入日志'),
+                    ),
+                    TextButton(
+                      onPressed: _seedDemoData,
+                      child: const Text('恢复完整演示数据'),
+                    ),
+                    OutlinedButton(
+                      onPressed: _toggleEnabled,
+                      child: Text(_enabled ? '禁用调试 UI' : '启用调试 UI'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilterChip(
+                      label: const Text('仅看 Info'),
+                      selected:
+                          _controller.activeFilters.length == 1 &&
+                          _controller.activeFilters.contains(
+                            DebugLogLevel.info,
+                          ),
+                      onSelected: (_) => _setSingleFilter(DebugLogLevel.info),
+                    ),
+                    FilterChip(
+                      label: const Text('仅看 Warning'),
+                      selected:
+                          _controller.activeFilters.length == 1 &&
+                          _controller.activeFilters.contains(
+                            DebugLogLevel.warning,
+                          ),
+                      onSelected: (_) =>
+                          _setSingleFilter(DebugLogLevel.warning),
+                    ),
+                    FilterChip(
+                      label: const Text('仅看 Error'),
+                      selected:
+                          _controller.activeFilters.length == 1 &&
+                          _controller.activeFilters.contains(
+                            DebugLogLevel.error,
+                          ),
+                      onSelected: (_) => _setSingleFilter(DebugLogLevel.error),
+                    ),
+                    ActionChip(
+                      label: const Text('恢复全部筛选'),
+                      onPressed: _clearFilters,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton.tonal(
+                      onPressed: _registerSampleActions,
+                      child: const Text('重新注册示例动作'),
+                    ),
+                    FilledButton.tonal(
+                      onPressed: _registerSingleAction,
+                      child: const Text('动态注册 Error 动作'),
+                    ),
+                    FilledButton.tonal(
+                      onPressed: _registerDisabledAction,
+                      child: const Text('注册禁用态动作'),
+                    ),
+                    OutlinedButton(
+                      onPressed: _unregisterClearAction,
+                      child: const Text('移除清空动作'),
+                    ),
+                    TextButton(
+                      onPressed: () => _runAction('toggle-visibility-preview'),
+                      child: const Text('通过动作切换浮层'),
+                    ),
+                    OutlinedButton(
+                      onPressed: _toggleReleaseModeAction,
+                      child: Text(
+                        _releaseModeActionEnabled ? '禁用发布模式动作' : '启用发布模式动作',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text('最近动作结果：$_lastActionResult'),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Text('终端打印等级：'),
+                    const SizedBox(width: 12),
+                    DropdownButton<DebugLogLevel>(
+                      value: _printLevel,
+                      onChanged: _setPrintLevel,
+                      items: DebugLogLevel.values
+                          .map(
+                            (level) => DropdownMenuItem<DebugLogLevel>(
+                              value: level,
+                              child: Text(level.label),
+                            ),
+                          )
+                          .toList(growable: false),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  color: statusColor.withValues(alpha: 0.12),
+                  child: ListTile(
+                    title: Text(
+                      '当前颜色策略：${stats.highestLevel?.label ?? 'Empty'}',
+                    ),
+                    subtitle: Text(
+                      'Info ${stats.infoCount} / Warning ${stats.warningCount} / Error ${stats.errorCount} | 过滤：$filterSummary | 可见：${_controller.isVisible} | 动作组：${actionGroups.length} | enabled: $_enabled',
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text('最近动作结果：$_lastActionResult'),
-              const SizedBox(height: 12),
-              Card(
-                color: statusColor.withValues(alpha: 0.12),
-                child: ListTile(
-                  title: Text('当前颜色策略：${stats.highestLevel?.label ?? 'Empty'}'),
-                  subtitle: Text(
-                    'Info ${stats.infoCount} / Warning ${stats.warningCount} / Error ${stats.errorCount} | 过滤：$filterSummary | 可见：${_controller.isVisible} | 动作组：${actionGroups.length} | enabled: $_enabled',
-                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: Card(
+                const SizedBox(height: 16),
+                Card(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -413,7 +450,7 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
                         const Text('2. 通过筛选栏和上方 FilterChip 验证日志过滤。'),
                         const Text('3. 通过动态注册、移除与禁用态动作验证动作面板。'),
                         const Text('4. 观察最近动作结果与统计卡片，确认执行反馈。'),
-                        const Spacer(),
+                        const SizedBox(height: 24),
                         Text(
                           '发布模式动作：${_releaseModeActionEnabled ? '已启用' : '已禁用'}',
                         ),
@@ -423,8 +460,8 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
