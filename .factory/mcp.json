@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "dart-mcp": {
+      "command": "dart",
+      "args": ["mcp-server"],
+      "type": "stdio"
+    },
+    "flutter-skill": {
+      "command": "dart",
+      "args": [
+        "run",
+        "C:\\Users\\wanger\\AppData\\Roaming\\npm\\node_modules\\flutter-skill\\dart\\bin\\server.dart"
+      ],
+      "type": "stdio"
+    }
+  }
+}
