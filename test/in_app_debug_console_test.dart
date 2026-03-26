@@ -493,9 +493,65 @@ void main() {
 
     expect(find.text('打开控制台'), findsOneWidget);
 
-    await tester.tap(find.text('打开控制台'));
+    await tester.tap(
+      find.byKey(DebugConsoleToggleButton.draggableAreaKey),
+      warnIfMissed: false,
+    );
     await tester.pumpAndSettle();
     expect(find.text('Debug Console'), findsOneWidget);
-    expect(controller.stats, const DebugConsoleStats.empty());
+    expect(controller.stats.totalCount, 1);
   });
+
+  testWidgets(
+    'in app debug console button defaults to right center and drags within bounds',
+    (tester) async {
+      final controller = DebugConsoleController();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SizedBox(
+            width: 400,
+            height: 800,
+            child: InAppDebugConsole(
+              controller: controller,
+              child: const Scaffold(body: Text('Host Child')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final buttonFinder = find.byKey(
+        DebugConsoleToggleButton.draggableAreaKey,
+      );
+      final initialTopLeft = tester.getTopLeft(buttonFinder);
+      final initialBottomRight = tester.getBottomRight(buttonFinder);
+
+      expect(initialBottomRight.dx, closeTo(784, 2));
+      expect(initialTopLeft.dy, greaterThan(250));
+      expect(initialTopLeft.dy, lessThan(450));
+
+      await tester.drag(
+        buttonFinder,
+        const Offset(-500, -500),
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+
+      final draggedTopLeft = tester.getTopLeft(buttonFinder);
+      expect(draggedTopLeft.dx, greaterThanOrEqualTo(16));
+      expect(draggedTopLeft.dy, greaterThanOrEqualTo(16));
+
+      await tester.drag(
+        buttonFinder,
+        const Offset(1000, 1000),
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+
+      final boundedBottomRight = tester.getBottomRight(buttonFinder);
+      expect(boundedBottomRight.dx, lessThanOrEqualTo(784));
+      expect(boundedBottomRight.dy, lessThanOrEqualTo(584));
+    },
+  );
 }

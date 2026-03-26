@@ -5,6 +5,8 @@ import '../models/debug_console_theme.dart';
 import '../utils/log_level_color_resolver.dart';
 
 class DebugConsoleToggleButton extends StatelessWidget {
+  static const Key draggableAreaKey = Key('debug_console_toggle_button');
+
   const DebugConsoleToggleButton({
     super.key,
     required this.controller,
@@ -31,6 +33,7 @@ class DebugConsoleToggleButton extends StatelessWidget {
             () => controller.toggle(resetAttentionOnShow: resetAttentionOnOpen),
         borderRadius: BorderRadius.circular(16),
         child: Ink(
+          key: draggableAreaKey,
           decoration: BoxDecoration(
             color: theme.backgroundColor,
             borderRadius: BorderRadius.circular(16),

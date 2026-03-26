@@ -154,7 +154,11 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
 
   void _appendBatchLogs() {
     _controller.log('批量写入 info 日志', level: DebugLogLevel.info, tag: 'batch');
-    _controller.log('批量写入 warning 日志', level: DebugLogLevel.warning, tag: 'batch');
+    _controller.log(
+      '批量写入 warning 日志',
+      level: DebugLogLevel.warning,
+      tag: 'batch',
+    );
     _controller.log('批量写入 error 日志', level: DebugLogLevel.error, tag: 'batch');
   }
 
@@ -320,19 +324,24 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
                 children: [
                   FilterChip(
                     label: const Text('仅看 Info'),
-                    selected: _controller.activeFilters.length == 1 &&
+                    selected:
+                        _controller.activeFilters.length == 1 &&
                         _controller.activeFilters.contains(DebugLogLevel.info),
                     onSelected: (_) => _setSingleFilter(DebugLogLevel.info),
                   ),
                   FilterChip(
                     label: const Text('仅看 Warning'),
-                    selected: _controller.activeFilters.length == 1 &&
-                        _controller.activeFilters.contains(DebugLogLevel.warning),
+                    selected:
+                        _controller.activeFilters.length == 1 &&
+                        _controller.activeFilters.contains(
+                          DebugLogLevel.warning,
+                        ),
                     onSelected: (_) => _setSingleFilter(DebugLogLevel.warning),
                   ),
                   FilterChip(
                     label: const Text('仅看 Error'),
-                    selected: _controller.activeFilters.length == 1 &&
+                    selected:
+                        _controller.activeFilters.length == 1 &&
                         _controller.activeFilters.contains(DebugLogLevel.error),
                     onSelected: (_) => _setSingleFilter(DebugLogLevel.error),
                   ),
@@ -370,9 +379,7 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
                   OutlinedButton(
                     onPressed: _toggleReleaseModeAction,
                     child: Text(
-                      _releaseModeActionEnabled
-                          ? '禁用发布模式动作'
-                          : '启用发布模式动作',
+                      _releaseModeActionEnabled ? '禁用发布模式动作' : '启用发布模式动作',
                     ),
                   ),
                 ],
@@ -414,6 +421,7 @@ class _ExampleHomePageState extends State<ExampleHomePage> {
                         const Text('这是宿主页面内容。请使用右下角入口按钮或上方动作来打开/关闭调试控制台。'),
                       ],
                     ),
+                  ),
                 ),
               ),
             ],
